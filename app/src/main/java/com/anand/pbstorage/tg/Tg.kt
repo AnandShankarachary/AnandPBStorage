@@ -363,9 +363,12 @@ class Tg(private val ctx: Context, private val prefs: Prefs) {
         val m = call(td("sendMessage",
             "chat_id" to chatId,
             "options" to td("messageSendOptions", "disable_notification" to true),
+            // TDLib (Dec 2026): the file sits in an inputDocument object
             "input_message_content" to td("inputMessageDocument",
-                "document" to td("inputFileLocal", "path" to file.absolutePath),
-                "disable_content_type_detection" to true,
+                "document" to td("inputDocument",
+                    "document" to td("inputFileLocal", "path" to file.absolutePath),
+                    "thumbnail" to null,
+                    "disable_content_type_detection" to true),
                 "caption" to td("formattedText", "text" to caption.take(1000), "entities" to emptyList<Any>())),
         ))
         val tempId = m.long("id")!!
