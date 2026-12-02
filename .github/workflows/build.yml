@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# one full build at a time; a newer push waits for the running one (which saves TDLib to the cache)
+concurrency:
+  group: apk-build
+  cancel-in-progress: false
+
 jobs:
   apk:
     runs-on: ubuntu-24.04
