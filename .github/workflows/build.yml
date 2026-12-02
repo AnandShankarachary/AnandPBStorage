@@ -89,8 +89,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Restore the signing key (from secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Add the KEYSTORE_B64 and KEYSTORE_PASSWORD secrets first."; exit 1; fi
+          printf %s "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > app/release.jks
+          ls -la app/release.jks
+
       - name: Build APK
         env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
           VERSION_CODE: ${{ github.run_number }}

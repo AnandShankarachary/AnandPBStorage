@@ -15,14 +15,14 @@ The app is built automatically by GitHub (free):
 
 1. Create a free account at **github.com** and a **private** repository (for example `AnandPBStorage`).
 2. Upload this project to it (everything in this folder, including the hidden `.github` folder).
-3. Optional, recommended: in the repository go to **Settings → Secrets and variables → Actions** and add
-   - `TG_API_ID` and `TG_API_HASH` — your Telegram app key from <https://my.telegram.org/apps> (*API development tools*).
-   If you skip this, the app asks for them the first time you open it.
+3. In the repository go to **Settings → Secrets and variables → Actions** and add
+   - `KEYSTORE_B64` and `KEYSTORE_PASSWORD` — your app signing key (base64 of the .jks file, and its password). Keep a backup of the key: updates only install over the app when they are signed with the same key.
+   - Optional: `TG_API_ID` and `TG_API_HASH` — your Telegram app key from <https://my.telegram.org/apps> (*API development tools*). If you skip them, the app asks for them the first time you open it.
 4. Open the **Actions** tab. The *Build Anand_PB_Storage APK* run starts by itself.
    - The **first** run also builds Telegram's library (TDLib) and takes about **1–3 hours**. Later runs take a few minutes.
 5. When it finishes, open **Releases** on your phone and download `Anand_PB_Storage-1.0.N.apk`. Allow "install unknown apps" for your browser when Android asks.
 
-Every new build is signed with the same key (`keystore/release.jks`), so it installs **over** the previous one and you stay signed in.
+Every new build is signed with the same key (from the secrets), so it installs **over** the previous one and you stay signed in.
 
 ## First start
 

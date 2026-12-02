@@ -22,22 +22,23 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
+    // Release key comes from GitHub secrets (KEYSTORE_B64 / KEYSTORE_PASSWORD), never from the code.
+    val keyFile = file("release.jks")
+    val hasKey = keyFile.exists() && secret("KEYSTORE_PASSWORD").isNotEmpty()
     signingConfigs {
-        create("release") {
-            storeFile = file("../keystore/release.jks")
-            storePassword = secret("KEYSTORE_PASSWORD").ifEmpty { "pbstorage" }
+        if (hasKey) create("release") {
+            storeFile = keyFile
+            storePassword = secret("KEYSTORE_PASSWORD")
             keyAlias = "pb"
-            keyPassword = secret("KEYSTORE_PASSWORD").ifEmpty { "pbstorage" }
+            keyPassword = secret("KEYSTORE_PASSWORD")
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("release") // same key: updates install over each other
+            // without the key (forks, local builds) the APK is signed with the debug key
+            signingConfig = if (hasKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 
