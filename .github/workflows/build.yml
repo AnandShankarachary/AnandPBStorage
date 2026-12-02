@@ -20,6 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check the Telegram app key (values are never printed)
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          id="$(printf %s "$TG_API_ID" | tr -d '[:space:]')"; hash="$(printf %s "$TG_API_HASH" | tr -d '[:space:]')"
+          if [ -z "$id$hash" ]; then echo "No key set: the app will ask for it on first start."; exit 0; fi
+          ok=1
+          if ! printf %s "$id" | grep -Eq '^[0-9]{4,12}$'; then echo "::error::TG_API_ID must be digits only (got ${#id} characters)."; ok=0; fi
+          if ! printf %s "$hash" | grep -Eq '^[0-9a-fA-F]{32}$'; then echo "::error::TG_API_HASH must be exactly 32 letters/digits (0-9, a-f) (got ${#hash} characters)."; ok=0; fi
+          [ $ok = 1 ] && echo "Telegram app key looks valid (ID: ${#id} digits, hash: 32 characters)."
+          [ $ok = 1 ]
+
       # ---- TDLib (Telegram's official library), JSON interface for Android. Built once, then cached. ----
       - name: Restore TDLib
         id: tdcache
