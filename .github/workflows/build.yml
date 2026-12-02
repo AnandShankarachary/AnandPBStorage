@@ -1,0 +1,85 @@
+name: Build Anand_PB_Storage APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      # ---- TDLib (Telegram's official library), JSON interface for Android. Built once, then cached. ----
+      - name: Restore TDLib
+        id: tdcache
+        uses: actions/cache@v4
+        with:
+          path: tdlib-libs
+          key: tdlib-json-android-v1
+
+      - name: Build TDLib (first run only, takes 1-3 hours)
+        if: steps.tdcache.outputs.cache-hit != 'true'
+        run: |
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y gperf php-cli cmake ninja-build zip unzip perl make build-essential
+          git clone --depth 1 https://github.com/tdlib/td.git
+          cd td/example/android
+          ./check-environment.sh || true
+          ./fetch-sdk.sh
+          ./build-openssl.sh
+          ./build-tdlib.sh SDK "" third-party/openssl c++_static JSON || ./build-tdlib.sh SDK 23.2.8568313 third-party/openssl c++_static JSON
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p tdlib-libs
+          for f in $(find td/example/android -name 'libtdjson*.so' | grep '/libs/'); do
+            abi=$(basename "$(dirname "$f")")
+            mkdir -p "tdlib-libs/$abi"
+            cp "$f" "tdlib-libs/$abi/libtdjson.so"
+          done
+          (cd td && git rev-parse HEAD) > tdlib-libs/TDLIB_COMMIT
+          find tdlib-libs -type f -exec ls -la {} \;
+          test -f tdlib-libs/arm64-v8a/libtdjson.so
+
+      - name: Add TDLib to the app
+        run: |
+          mkdir -p app/src/main/jniLibs
+          for d in tdlib-libs/*/; do cp -r "$d" app/src/main/jniLibs/; done
+          find app/src/main/jniLibs -type f
+
+      # ---- the app ----
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle :app:assembleRelease --stacktrace
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk "Anand_PB_Storage-1.0.${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anand_PB_Storage-apk
+          path: Anand_PB_Storage-*.apk
+
+      - name: Publish as a release (download it on your phone)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Anand_PB_Storage 1.0.${{ github.run_number }}
+          files: Anand_PB_Storage-*.apk
