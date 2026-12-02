@@ -19,7 +19,7 @@ android {
         versionName = "1.0." + (System.getenv("VERSION_CODE") ?: "0")
         buildConfigField("String", "TG_API_ID", "\"${secret("TG_API_ID")}\"")
         buildConfigField("String", "TG_API_HASH", "\"${secret("TG_API_HASH")}\"")
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     signingConfigs {

@@ -26,16 +26,25 @@ jobs:
         uses: actions/cache@v4
         with:
           path: tdlib-libs
-          key: tdlib-json-android-v1
+          key: tdlib-json-android-v2
 
       - name: Build TDLib (first run only, takes 1-3 hours)
         if: steps.tdcache.outputs.cache-hit != 'true'
         run: |
           set -eux
+          # more room: the final TDLib link needs lots of memory and disk
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          sudo swapoff -a || true
+          sudo fallocate -l 12G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile
+          free -h; df -h
           sudo apt-get update
           sudo apt-get install -y gperf php-cli cmake ninja-build zip unzip perl make build-essential
           git clone --depth 1 https://github.com/tdlib/td.git
           cd td/example/android
+          # phones and tablets only (ARM); skips the x86 emulator builds
+          grep -n "ABI" build-tdlib.sh | head -20 || true
+          sed -i -E 's/(for ABI in )[^;]*;/\1arm64-v8a armeabi-v7a ;/' build-tdlib.sh
+          grep -n "for ABI" build-tdlib.sh || true
           ./check-environment.sh || true
           ./fetch-sdk.sh
           ./build-openssl.sh
