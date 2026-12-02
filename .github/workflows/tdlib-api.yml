@@ -1,0 +1,12 @@
+name: TDLib API lookup (diagnostics)
+on: workflow_dispatch
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          git clone --depth 1 https://github.com/tdlib/td.git
+          cd td && git log -1 --format='%H %cd'
+          grep -nE '^(inputMessageDocument|inputFileLocal|inputFileId|messageSendOptions|formattedText|inputThumbnail) ' td/generate/scheme/td_api.tl
+          grep -nE '^sendMessage ' td/generate/scheme/td_api.tl
+          grep -rn "is not specified" td/telegram/*.cpp | head -20
